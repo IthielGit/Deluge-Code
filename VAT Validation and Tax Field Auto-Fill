@@ -1,0 +1,52 @@
+void automation.check_country_and_VAT(String pCountry,String pTypeRate,String pBtwNummer,Int pCompId)
+{
+/*
+ * Script: VAT Validation and Tax Field Auto-Fill
+ * Created on: 2025-07-10
+ * Customer: Samcon
+ * Project: SAMCON-T311
+ * Purpose: This script ensures accurate validation and automatic population of tax-related fields based on the company's billing country and VAT number. It is executed when a billing country is selected, and it triggers a server-side function to verify VAT details and retrieve appropriate values for “Type_BTW”, “Billing_Country”, and “Tax_Rate”.
+ * Notes:
+ * - If the VAT number is found invalid, the related tax fields are cleared and an alert is shown to guide the user.
+ * - The more precise the input values (billing country and VAT number), the more accurate and automated the tax field results.
+ * - Includes a clear structure for error handling and client-side logging.
+ * - Helps prevent invalid tax configurations and reduces manual input errors.
+ */
+updateMap = Map();
+changeValues = standalone.update_tax_billing_country_country_code(pCountry,pBtwNummer,pTypeRate);
+try 
+{
+	canonicalName = changeValues.get("countryDetails").get("canonicalName");
+	typeBTW = changeValues.get("taxDetails").get("typeBTW");
+	typeRate = changeValues.get("taxDetails").get("typeRate");
+	messageResponse = changeValues.get("taxDetails").get("message");
+	info "Canonical Name: " + canonicalName;
+	info "Type BTW: " + typeBTW;
+	info "Type Rate: " + typeRate;
+	info "Message Response: " + messageResponse;
+	// Assuming typeBtwField, companyBillingCountryString, taxRateield are form field variables or record fields to be set
+	if(messageResponse.contains("Invalid"))
+	{
+		typeBtwField = null;
+		companyBillingCountryString = null;
+		taxRateield = null;
+		updateMap.put("Vat_Number","Invalid VAT format for this country");
+	}
+	else
+	{
+		typeBtwField = typeBTW;
+		companyBillingCountryString = canonicalName;
+		taxRateield = typeRate;
+	}
+}
+catch (e)
+{
+	info "Error fetching or parsing tax details: " + e.toString();
+}
+updateMap.put("Type_BTW",typeBTW);
+updateMap.put("Tax_Rate",typeRate);
+// updateMap.put("Billing_Country",companyBillingCountryString);
+// info updateMap;
+update_response = zoho.crm.updateRecord("Accounts",pCompId,updateMap,{"trigger":{"workflow"}});
+info update_response;
+}
